@@ -1,5 +1,7 @@
 import { loginSchema, signupSchema } from "../validators/auth.validator.js";
 import { signup, login } from "../services/auth.service.js";
+import prisma from "../config/prisma.js";
+
 
 export const signupController = async (req, res) => {
   try {
@@ -80,6 +82,48 @@ export const loginController = async (req, res) => {
       });
     }
 
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+
+export const getMeController = async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: {
+        id: req.userId,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        authProvider: true,
+        isEmailVerified: true,
+        isActive: true,
+        lastLoginAt: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        user,
+      },
+    });
+  } catch (error) {
     console.error(error);
 
     return res.status(500).json({
