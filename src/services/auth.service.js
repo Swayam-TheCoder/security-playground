@@ -5,6 +5,7 @@ import {
   generateRefreshToken,
   hashToken,
 } from "../utils/token.js";
+import jwt from "jsonwebtoken";
 
 // signup
 export const signup = async ({ name, email, password }) => {
@@ -105,5 +106,79 @@ export const login = async ({ email, password }) => {
     accessToken,
     refreshToken,
     sessionId: session.id,
+  };
+};
+
+export const refreshSession = async (refreshToken) => {
+  if (!refreshToken) {
+    throw new Error("Refresh token required");
+  }
+
+  let decoded;
+
+  try {
+    decoded = jwt.verify(
+      refreshToken,
+      process.env.JWT_REFRESH_SECRET
+    );
+  } catch {
+    throw new Error("Invalid or expired refresh token");
+  }
+
+  const oldTokenHash = hashToken(refreshToken);
+
+  const oldSession = await prisma.session.findFirst({
+    where: {
+      userId: decoded.userId,
+      refreshTokenHash: oldTokenHash,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+  });
+
+  if (!oldSession) {
+    throw new Error("Invalid refresh session");
+  }
+
+  const user = await prisma.user.findUnique({
+    where: {
+      id: decoded.userId,
+    },
+  });
+
+  if (!user || !user.isActive) {
+    throw new Error("User not available");
+  }
+
+  const newAccessToken = generateAccessToken(user.id);
+  const newRefreshToken = generateRefreshToken(user.id);
+
+  const newRefreshTokenHash = hashToken(newRefreshToken);
+
+  const newExpiresAt = new Date(
+    Date.now() + 7 * 24 * 60 * 60 * 1000
+  );
+
+  // Rotate the session
+  await prisma.$transaction([
+    prisma.session.delete({
+      where: {
+        id: oldSession.id,
+      },
+    }),
+
+    prisma.session.create({
+      data: {
+        userId: user.id,
+        refreshTokenHash: newRefreshTokenHash,
+        expiresAt: newExpiresAt,
+      },
+    }),
+  ]);
+
+  return {
+    accessToken: newAccessToken,
+    refreshToken: newRefreshToken,
   };
 };

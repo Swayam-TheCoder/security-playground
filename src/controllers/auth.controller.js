@@ -1,5 +1,5 @@
 import { loginSchema, signupSchema } from "../validators/auth.validator.js";
-import { signup, login } from "../services/auth.service.js";
+import { signup, login, refreshSession } from "../services/auth.service.js";
 import prisma from "../config/prisma.js";
 
 
@@ -129,6 +129,34 @@ export const getMeController = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+};
+
+export const refreshController = async (req, res) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+
+    const result = await refreshSession(refreshToken);
+
+    res.cookie("refreshToken", result.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Token refreshed",
+      data: {
+        accessToken: result.accessToken,
+      },
+    });
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: error.message,
     });
   }
 };
