@@ -1,0 +1,13 @@
+1. SQL Injection
+
+Problem:
+An attacker can manipulate SQL queries through user-controlled input and access, modify, or delete database data.
+
+Cause:
+User input is directly concatenated into SQL queries.
+
+Solution:
+Use parameterized queries / prepared statements.
+Use an ORM such as Prisma.
+Validate and sanitize input.
+Use least-privilege database users.

@@ -1,0 +1,14 @@
+2. NoSQL Injection
+
+Problem:
+An attacker manipulates MongoDB queries to bypass authentication or access unauthorized data.
+
+Cause:
+Untrusted objects are directly passed into MongoDB queries.
+
+Solution:
+
+Validate input with Zod/Joi.
+Sanitize MongoDB operators.
+Never directly trust request bodies.
+Use strict query construction.

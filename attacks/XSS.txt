@@ -1,0 +1,15 @@
+3. XSS — Cross-Site Scripting
+
+Problem:
+An attacker injects malicious JavaScript that executes in another user's browser.
+
+Cause:
+User-controlled content is rendered as HTML/JavaScript without proper escaping or sanitization.
+
+Solution:
+
+Escape output.
+Sanitize HTML when HTML is actually required.
+Avoid dangerouslySetInnerHTML.
+Use Content Security Policy (CSP).
+Set appropriate security headers.

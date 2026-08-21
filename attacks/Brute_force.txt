@@ -1,0 +1,16 @@
+6. Brute-Force Attack
+
+Problem:
+An attacker repeatedly guesses passwords until they find the correct one.
+
+Cause:
+Unlimited or insufficiently limited login attempts.
+
+Solution:
+
+Rate limiting.
+Account lockout/backoff.
+Strong password hashing.
+MFA.
+CAPTCHA where appropriate.
+Monitoring and alerting.

@@ -1,24 +1,26 @@
-import express from 'express';
-import dotenv from 'dotenv';
-import connectDB from './config/db.js';
-import cors from 'cors';
-
-import authRoutes from "./routes/authRoutes.js";
-
-dotenv.config();
-connectDB();
-
-const app = express();
-app.use(cors());
-app.use(express.json());
-app.use("/api/auth", authRoutes);
-
-app.get("/", (res,req)=> {
-  res.send("Secure Notes api");
-});
+import "dotenv/config";
+import app from "./app.js";
+import prisma from "./src/config/prisma.js";
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, ()=> {
-  console.log(`Server running on ${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await prisma.$connect();
+
+    console.log("PostgreSQL database connected successfully");
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (err) {
+    console.error("Error connecting to the database:", err);
+    process.exit(1);
+  }
+};
+
+startServer();
+
+
+// app.js -> responsible for creating express app, middlewares, routes, error handling
+// server.js -> responsible for loading env, Connecting to the database, starting the server

@@ -25,3 +25,4 @@ coverage/
 
 uploads/
 Project/
+/src/generated/prisma
