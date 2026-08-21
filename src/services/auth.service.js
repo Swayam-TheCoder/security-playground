@@ -1,5 +1,10 @@
 import argon2 from "argon2";
 import prisma from "../config/prisma.js";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  hashToken,
+} from "../utils/token.js";
 
 // signup
 export const signup = async ({ name, email, password }) => {
@@ -63,6 +68,23 @@ export const login = async ({ email, password }) => {
     throw new Error("Invalid email or password");
   }
 
+  const accessToken = generateAccessToken(user.id);
+  const refreshToken = generateRefreshToken(user.id);
+
+  const refreshTokenHash = hashToken(refreshToken);
+
+  const refreshTokenExpiresAt = new Date(
+    Date.now() + 7 * 24 * 60 * 60 * 1000
+  );
+
+  const session = await prisma.session.create({
+    data: {
+      userId: user.id,
+      refreshTokenHash,
+      expiresAt: refreshTokenExpiresAt,
+    },
+  });
+
   await prisma.user.update({
     where: {
       id: user.id,
@@ -73,10 +95,15 @@ export const login = async ({ email, password }) => {
   });
 
   return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    authProvider: user.authProvider,
-    isEmailVerified: user.isEmailVerified,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      authProvider: user.authProvider,
+      isEmailVerified: user.isEmailVerified,
+    },
+    accessToken,
+    refreshToken,
+    sessionId: session.id,
   };
 };
