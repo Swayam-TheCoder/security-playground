@@ -37,6 +37,25 @@ export const signup = async ({ name, email, password }) => {
     },
   });
 
+  const verificationToken = generateVerificationToken();
+
+const tokenHash = hashToken(verificationToken);
+
+await prisma.emailVerificationToken.create({
+  data: {
+    userId: user.id,
+    tokenHash,
+    expiresAt: new Date(
+      Date.now() + 15 * 60 * 1000
+    ),
+  },
+});
+
+await sendVerificationEmail({
+  email: user.email,
+  token: verificationToken,
+});
+
   return user;
 };
 
