@@ -27,6 +27,7 @@ model User {
 
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([email])
 }
@@ -55,6 +56,21 @@ model EmailVerificationToken {
 
   userId    String
   tokenHash String @unique
+
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+
+  userId    String
+  tokenHash String   @unique
 
   expiresAt DateTime
   createdAt DateTime @default(now())
