@@ -217,3 +217,62 @@ export const logout = async (refreshToken) => {
     },
   });
 };
+
+export const verifyEmail = async (token) => {
+  if (!token) {
+    throw new Error("Verification token is required");
+  }
+
+  const tokenHash = hashToken(token);
+
+  const verificationToken =
+    await prisma.emailVerificationToken.findUnique({
+      where: {
+        tokenHash,
+      },
+      include: {
+        user: true,
+      },
+    });
+
+  if (!verificationToken) {
+    throw new Error("Invalid verification token");
+  }
+
+  if (verificationToken.expiresAt < new Date()) {
+    await prisma.emailVerificationToken.delete({
+      where: {
+        id: verificationToken.id,
+      },
+    });
+
+    throw new Error("Verification token has expired");
+  }
+
+  if (verificationToken.user.isEmailVerified) {
+    await prisma.emailVerificationToken.delete({
+      where: {
+        id: verificationToken.id,
+      },
+    });
+
+    return;
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: {
+        id: verificationToken.userId,
+      },
+      data: {
+        isEmailVerified: true,
+      },
+    }),
+
+    prisma.emailVerificationToken.delete({
+      where: {
+        id: verificationToken.id,
+      },
+    }),
+  ]);
+};

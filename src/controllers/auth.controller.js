@@ -1,5 +1,5 @@
-import { loginSchema, signupSchema } from "../validators/auth.validator.js";
-import { signup, login, refreshSession, logout } from "../services/auth.service.js";
+import { loginSchema, signupSchema, verifyEmailSchema } from "../validators/auth.validator.js";
+import { signup, login, refreshSession, logout, verifyEmail } from "../services/auth.service.js";
 import prisma from "../config/prisma.js";
 
 
@@ -183,6 +183,44 @@ export const logoutController = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Logout failed",
+    });
+  }
+};
+
+export const verifyEmailController = async (req, res) => {
+  try {
+    const { token } = verifyEmailSchema.parse(req.body);
+
+    await verifyEmail(token);
+
+    return res.status(200).json({
+      success: true,
+      message: "Email verified successfully",
+    });
+  } catch (error) {
+    if (error.name === "ZodError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification request",
+        errors: error.issues,
+      });
+    }
+
+    if (
+      error.message === "Invalid verification token" ||
+      error.message === "Verification token has expired"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
     });
   }
 };

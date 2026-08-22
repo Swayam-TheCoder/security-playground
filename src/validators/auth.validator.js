@@ -30,3 +30,7 @@ export const loginSchema = z.object({
     .string()
     .min(1, "Password is required"),
 });
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
+});
