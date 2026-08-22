@@ -40,6 +40,7 @@ export const signup = async ({ name, email, password }) => {
   });
 
   const verificationToken = generateVerificationToken();
+  console.log("Generated verification token:", verificationToken);
 
 const tokenHash = hashToken(verificationToken);
 
@@ -275,4 +276,48 @@ export const verifyEmail = async (token) => {
       },
     }),
   ]);
+};
+
+
+export const resendVerificationEmail = async (email) => {
+  const user = await prisma.user.findUnique({
+    where: {
+      email,
+    },
+  });
+
+  // Don't reveal whether an email exists.
+  if (!user) {
+    return;
+  }
+
+  if (user.isEmailVerified) {
+    return;
+  }
+
+  const verificationToken = generateVerificationToken();
+  
+
+  const tokenHash = hashToken(verificationToken);
+
+  await prisma.emailVerificationToken.deleteMany({
+    where: {
+      userId: user.id,
+    },
+  });
+
+  await prisma.emailVerificationToken.create({
+    data: {
+      userId: user.id,
+      tokenHash,
+      expiresAt: new Date(
+        Date.now() + 15 * 60 * 1000
+      ),
+    },
+  });
+
+  await sendVerificationEmail({
+    email: user.email,
+    token: verificationToken,
+  });
 };

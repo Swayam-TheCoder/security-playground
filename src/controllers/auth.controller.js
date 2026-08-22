@@ -1,5 +1,5 @@
-import { loginSchema, signupSchema, verifyEmailSchema } from "../validators/auth.validator.js";
-import { signup, login, refreshSession, logout, verifyEmail } from "../services/auth.service.js";
+import { loginSchema, resendVerificationSchema, signupSchema, verifyEmailSchema } from "../validators/auth.validator.js";
+import { signup, login, refreshSession, logout, verifyEmail, resendVerificationEmail } from "../services/auth.service.js";
 import prisma from "../config/prisma.js";
 
 
@@ -221,6 +221,35 @@ export const verifyEmailController = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+};
+
+export const resendVerificationController = async (req, res) => {
+  try {
+    const { email } = resendVerificationSchema.parse(req.body);
+
+    await resendVerificationEmail(email);
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "If the account exists and is not verified, a verification email has been sent.",
+    });
+  } catch (error) {
+    if (error.name === "ZodError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email address",
+        errors: error.issues,
+      });
+    }
+
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send verification email",
     });
   }
 };
