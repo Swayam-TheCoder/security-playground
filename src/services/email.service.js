@@ -17,13 +17,13 @@ export const sendVerificationEmail = async ({
     `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
 
   await transporter.sendMail({
-    from: `"SpendWise" <${process.env.EMAIL_USER}>`,
+    from: `"Security" <${process.env.EMAIL_USER}>`,
     to: email,
-    subject: "Verify your SpendWise account",
+    subject: "Verify your Security account",
 
     html: `
       <div style="font-family: Arial, sans-serif;">
-        <h2>Welcome to SpendWise</h2>
+        <h2>Welcome to Security Platform</h2>
 
         <p>
           Thanks for creating your account.
@@ -35,10 +35,10 @@ export const sendVerificationEmail = async ({
           style="
             display:inline-block;
             padding:12px 20px;
-            background:#000;
+            background:#007bff;
             color:#fff;
             text-decoration:none;
-            border-radius:6px;
+            border-radius:10px;
           "
         >
           Verify Email

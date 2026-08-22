@@ -3,9 +3,11 @@ import prisma from "../config/prisma.js";
 import {
   generateAccessToken,
   generateRefreshToken,
+  generateVerificationToken,
   hashToken,
 } from "../utils/token.js";
 import jwt from "jsonwebtoken";
+import { sendVerificationEmail } from "./email.service.js";
 
 // signup
 export const signup = async ({ name, email, password }) => {
