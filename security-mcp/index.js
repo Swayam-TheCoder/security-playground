@@ -91,6 +91,63 @@ async function getAllowedFile(relativePath) {
     return realPath;
 }
 
+
+
+const SCAN_RULES = [
+    {
+        id: "DANGEROUS_EVAL",
+        severity: "HIGH",
+        description: "Use of eval() can execute dynamically supplied JavaScript.",
+        pattern: /\beval\s*\(/
+    },
+    {
+        id: "SENSITIVE_LOGGING",
+        severity: "MEDIUM",
+        description: "Possible logging of passwords, tokens or secrets.",
+        pattern: /console\.(?:log|info|debug|warn)\s*\(.*(?:password|token|secret|authorization|cookie)/i
+    },
+    {
+        id: "UNSAFE_PRISMA_RAW",
+        severity: "HIGH",
+        description: "Unsafe Prisma raw query method detected. Check for SQL injection risks.",
+        pattern: /\$(?:queryRawUnsafe|executeRawUnsafe)\b/
+    }
+];
+
+async function runSecurityScan() {
+    const files = await getSourceFiles(SOURCE_DIR);
+    const findings = [];
+
+    for (const relativePath of files) {
+        const safePath = await getAllowedFile(relativePath);
+        const content = await fs.readFile(safePath, "utf-8");
+
+        const lines = content.split(/\r?\n/);
+
+        lines.forEach((line, index) => {
+            for (const rule of SCAN_RULES) {
+                if (rule.pattern.test(line)) {
+                    findings.push({
+                        ruleId: rule.id,
+                        severity: rule.severity,
+                        file: relativePath,
+                        line: index + 1,
+                        description: rule.description,
+                        matchedCode: line.trim().slice(0, 200)
+                    });
+                }
+            }
+        });
+    }
+
+    return {
+        scannedFiles: files.length,
+        totalFindings: findings.length,
+        findings
+    };
+}
+
+
 // --------------------------------------------------
 // MCP SERVER
 // --------------------------------------------------
@@ -212,7 +269,40 @@ serveStdio(() => {
         }
     );
 
+
+    // TOOL 4: SECURITY SCAN
+
+    server.registerTool(
+        "security_scan",
+        {
+            description:
+                "Scan permitted source files for common security risks.",
+            inputSchema: z.object({})
+        },
+        async () => {
+            try {
+                const result = await runSecurityScan();
+
+                return {
+                    content: [{
+                        type: "text",
+                        text: JSON.stringify(result, null, 2)
+                    }]
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [{
+                        type: "text",
+                        text: error.message
+                    }]
+                };
+            }
+        }
+    );
+
+
     return server;
 });
 
-// S9 is pending
+// run cmd: npx -y @modelcontextprotocol/inspector node index.js
